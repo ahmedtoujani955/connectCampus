@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title> Plateforme Communautaire Étudiante</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- Firebase (compat libs) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+<style>
+  /* ================= THEME GLASSMORPHISM ================= */
+  :root{
+    --bg-1: #07060a;
+    --bg-2: #0e0b13;
+    --glass-1: rgba(255,255,255,0.04);
+    --glass-2: rgba(255,255,255,0.03);
+    --accent-1: #ff4d6d; /* pink-red */
+    --accent-2: #7a5cff; /* violet */
+    --accent-3: #34d3ff; /* cyan */
+    --muted: #c7c7c7;
+    --text: #f7f7f7;
+    --card-radius: 16px;
+    --shadow: 0 8px 30px rgba(0,0,0,0.6);
+    --glass-border: rgba(255,255,255,0.06);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: "Inter", "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(122,92,255,0.08), transparent),
+                radial-gradient(900px 400px at 90% 80%, rgba(52,211,255,0.04), transparent),
+                linear-gradient(180deg,var(--bg-1),var(--bg-2));
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    overflow-y:auto;
+  }
+
+  .container{
+    max-width:1200px;
+    margin:28px auto;
+    padding:0 18px;
+    width: 100%;
+  }
+
+  /* Header */
+  header{
+    position:sticky;
+    top:14px;
+    z-index:50;
+    margin-bottom:22px;
+    backdrop-filter: blur(8px) saturate(140%);
+    background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:14px;
+    border:1px solid var(--glass-border);
+    box-shadow: var(--shadow);
+  }
+  
+  .header-inner{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 18px;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-shrink: 0;
+  }
+  
+  .brand .logo{
+    width:48px;
+    height:48px;
+    border-radius:12px;
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    color:white;
+    font-size:18px;
+    box-shadow:0 6px 18px rgba(122,92,255,0.12);
+    flex-shrink: 0;
+  }
+  
+  .brand h1{
+    font-size:1.05rem;
+    margin:0;
+    font-weight:700;
+  }
+  
+  .brand .tagline{
+    font-size:.85rem;
+  }
+  
+  nav ul{
+    display:flex;
+    gap:10px;
+    list-style:none;
+    margin:0;
+    padding:0;
+    align-items:center;
+    flex-wrap: wrap;
+  }
+  
+  nav a{
+    color:var(--muted);
+    text-decoration:none;
+    padding:8px 12px;
+    border-radius:10px;
+    font-weight:600;
+    transition:all .18s;
+    white-space: nowrap;
+  }
+  
+  nav a:hover, nav a.active{
+    color:var(--text);
+    background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.03));
+  }
+
+  .auth-controls{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    flex-shrink: 0;
+  }
+  
+  .btn{
+    padding:10px 14px;
+    border-radius:12px;
+    border:1px solid transparent;
+    background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    color:var(--text);
+    cursor:pointer;
+    font-weight:700;
+    letter-spacing:.2px;
+    transition:transform .14s, box-shadow .14s;
+    white-space: nowrap;
+  }
+  
+  .btn:active{transform:translateY(1px)}
+  
+  .btn-primary{
+    background: linear-gradient(90deg,var(--accent-1),var(--accent-2));
+    color:white;
+    border:1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 10px 30px rgba(122,92,255,0.12);
+  }
+  
+  .btn-outline{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.04);
+    color:var(--muted);
+  }
+  
+  .small{padding:8px 10px;font-size:.9rem}
+
+  /* Layout */
+  .hero{
+    margin:22px 0 18px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    padding:20px;
+    border-radius:14px;
+    border:1px solid var(--glass-border);
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    backdrop-filter: blur(8px);
+    box-shadow:var(--shadow);
+    flex-wrap: wrap;
+  }
+  
+  .hero-text{flex:1; min-width: 300px;}
+  .hero h2{margin:0;font-size:1.6rem}
+  .hero p{margin:6px 0;color:var(--muted)}
+  
+  .hero-side{
+    min-width:220px;
+    text-align:right;
+    flex-shrink: 0;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns:1fr 360px;
+    gap:22px;
+  }
+  
+  /* Glass card */
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:var(--card-radius);
+    padding:16px;
+    border:1px solid var(--glass-border);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px) saturate(120%);
+    width: 100%;
+  }
+
+  /* Create post */
+  .create-post textarea{
+    width:100%;
+    min-height:110px;
+    padding:14px;
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,0.03);
+    background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+    color:var(--text);
+    resize:vertical;
+    font-size:1rem;
+  }
+  
+  .row{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    flex-wrap: wrap;
+  }
+  
+  .row-between{
+    justify-content:space-between;
+    margin-top:10px;
+  }
+
+  /* posts feed */
+  .posts-feed{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  
+  .post-card{
+    padding:14px;
+    border-radius:14px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    transition:transform .18s, box-shadow .18s;
+  }
+  
+  .post-card:hover{
+    transform:translateY(-6px);
+    box-shadow:0 20px 40px rgba(0,0,0,0.6);
+  }
+  
+  .post-header{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  
+  .avatar{
+    width:48px;
+    height:48px;
+    border-radius:12px;
+    background:linear-gradient(135deg,var(--accent-2),var(--accent-3));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    color:white;
+    font-size:1rem;
+    flex-shrink:0;
+  }
+  
+  .meta{color:var(--muted);font-size:.9rem}
+  .post-body{color:var(--text);line-height:1.45; word-break: break-word;}
+  .tags{display:flex;gap:8px;align-items:center; flex-wrap: wrap;}
+  .tag{
+    font-size:.78rem;
+    padding:6px 8px;
+    border-radius:10px;
+    background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+    color:var(--muted);
+    border:1px solid rgba(255,255,255,0.02);
+  }
+
+  .post-actions{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    margin-top:6px;
+    flex-wrap: wrap;
+  }
+  
+  .action-btn{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.03);
+    padding:8px 10px;
+    border-radius:10px;
+    color:var(--muted);
+    display:flex;
+    gap:8px;
+    align-items:center;
+    cursor:pointer;
+    transition:all .14s;
+  }
+  
+  .action-btn:hover{
+    color:var(--text);
+    transform:translateY(-3px);
+  }
+  
+  .action-btn.liked{
+    background:linear-gradient(90deg,var(--accent-1),var(--accent-2));
+    color:#fff;
+    border:1px solid rgba(255,255,255,0.06);
+  }
+
+  /* comments */
+  .comments-section{
+    margin-top:8px;
+    border-top:1px dashed rgba(255,255,255,0.03);
+    padding-top:10px;
+  }
+  
+  .comment-form{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    margin-top:6px;
+    flex-wrap: wrap;
+  }
+  
+  .comment-input{
+    flex:1;
+    padding:10px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,0.03);
+    background:transparent;
+    color:var(--text);
+    min-width: 200px;
+  }
+  
+  .comments-list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-top:10px;
+  }
+  
+  .comment{
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    padding:8px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.02);
+    background:linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.12));
+  }
+  
+  .comment .author{font-weight:700}
+
+  /* sidebar */
+  aside .widget + .widget{margin-top:12px}
+  .search-plate input{
+    width:100%;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.03);
+    background:transparent;
+    color:var(--text);
+  }
+  
+  .small-muted{color:var(--muted);font-size:.9rem}
+
+  /* footer */
+  footer{
+    margin-top:24px;
+    padding:14px;
+    text-align:center;
+    color:var(--muted);
+    font-size:.9rem;
+  }
+
+  /* small */
+  .hidden{display:none!important}
+  .status{
+    padding:10px;
+    border-radius:8px;
+    margin-top:8px;
+  }
+  
+  .success{
+    background:rgba(52,211,153,0.08);
+    color:#34d399;
+    border:1px solid rgba(52,211,153,0.08);
+  }
+  
+  .error{
+    background:rgba(255,77,109,0.06);
+    color:var(--accent-1);
+    border:1px solid rgba(255,77,109,0.06);
+  }
+  
+  .muted{color:var(--muted)}
+  
+  /* Scrollbar */
+  ::-webkit-scrollbar{width:10px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.03);border-radius:10px}
+
+  /* Mobile Menu */
+  .mobile-menu-btn {
+    display: none;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+  
+  .mobile-nav {
+    display: none;
+    width: 100%;
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid var(--glass-border);
+  }
+  
+  .mobile-nav ul {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .mobile-nav a {
+    display: block;
+    padding: 10px 15px;
+  }
+
+  /* Section-specific styling */
+  .section-title {
+    font-size: 1.4rem;
+    margin-bottom: 15px;
+    color: var(--accent-2);
+    border-bottom: 1px solid var(--glass-border);
+    padding-bottom: 10px;
+  }
+  
+  .category-filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+  }
+  
+  .category-filter {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+    color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.02);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  
+  .category-filter.active {
+    background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+    color: white;
+  }
+  
+  .section-content {
+    display: none;
+  }
+  
+  .section-content.active {
+    display: block;
+  }
+
+  /* ================= RESPONSIVE DESIGN ================= */
+  
+  /* Large tablets and small laptops */
+  @media (max-width: 1100px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+    
+    aside {
+      order: -1;
+    }
+    
+    .hero-side {
+      text-align: left;
+    }
+  }
+  
+  /* Tablets */
+  @media (max-width: 900px) {
+    .header-inner {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    
+    nav ul {
+      justify-content: center;
+      width: 100%;
+    }
+    
+    .auth-controls {
+      width: 100%;
+      justify-content: center;
+    }
+    
+    .hero {
+      flex-direction: column;
+      text-align: center;
+    }
+    
+    .hero-side {
+      text-align: center;
+    }
+  }
+  
+  /* Large phones */
+  @media (max-width: 768px) {
+    .container {
+      margin: 15px auto;
+      padding: 0 12px;
+    }
+    
+    header {
+      top: 8px;
+    }
+    
+    .mobile-menu-btn {
+      display: block;
+      position: absolute;
+      right: 18px;
+      top: 18px;
+    }
+    
+    nav:not(.mobile-nav) {
+      display: none;
+    }
+    
+    .mobile-nav.active {
+      display: block;
+    }
+    
+    .hero h2 {
+      font-size: 1.4rem;
+    }
+    
+    .post-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    
+    .post-actions {
+      justify-content: center;
+    }
+    
+    .comment-form {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    
+    .comment-input {
+      min-width: auto;
+    }
+    
+    .row-between {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+    
+    .row-between > * {
+      width: 100%;
+    }
+    
+    .category-filters {
+      justify-content: center;
+    }
+  }
+  
+  /* Small phones */
+  @media (max-width: 480px) {
+    .container {
+      margin: 10px auto;
+      padding: 0 8px;
+    }
+    
+    .header-inner {
+      padding: 10px 12px;
+    }
+    
+    .brand {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    
+    .hero {
+      padding: 15px;
+    }
+    
+    .hero h2 {
+      font-size: 1.3rem;
+    }
+    
+    .card {
+      padding: 12px;
+    }
+    
+    .avatar {
+      width: 40px;
+      height: 40px;
+      font-size: 0.9rem;
+    }
+    
+    .btn {
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    
+    .small {
+      padding: 6px 8px;
+      font-size: 0.85rem;
+    }
+    
+    .action-btn {
+      padding: 6px 8px;
+      font-size: 0.85rem;
+    }
+    
+    .tag {
+      font-size: 0.75rem;
+      padding: 4px 6px;
+    }
+    
+    .post-card {
+      padding: 12px;
+    }
+    
+    .create-post textarea {
+      padding: 12px;
+      min-height: 100px;
+    }
+    
+    .modal-content {
+      width: 95% !important;
+      margin: 10px;
+    }
+  }
+  
+  /* Very small phones */
+  @media (max-width: 360px) {
+    .auth-controls {
+      flex-direction: column;
+      width: 100%;
+    }
+    
+    .auth-controls .btn {
+      width: 100%;
+      text-align: center;
+    }
+    
+    .hero-text, .hero-side {
+      min-width: auto;
+    }
+    
+    .post-actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    
+    .action-btn {
+      justify-content: center;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <div class="logo">CC</div>
+          <div>
+            <h1>ConnectUs</h1>
+            <div class="muted tagline">Plateforme communautaire étudiante </div>
+          </div>
+        </div>
+
+        <button class="mobile-menu-btn" id="mobileMenuBtn">
+          <i class="fas fa-bars"></i>
+        </button>
+
+        <nav>
+          <ul>
+            <li><a href="#" class="nav-link active" data-section="home">Accueil</a></li>
+            <li><a href="#" class="nav-link" data-section="lost">Objets</a></li>
+            <li><a href="#" class="nav-link" data-section="housing">Colocation</a></li>
+            <li><a href="#" class="nav-link" data-section="carpool">Covoiturage</a></li>
+            <li><a href="#" class="nav-link" data-section="parking">Stationnement</a></li>
+          </ul>
+        </nav>
+
+        <nav class="mobile-nav" id="mobileNav">
+          <ul>
+            <li><a href="#" class="nav-link active" data-section="home">Accueil</a></li>
+            <li><a href="#" class="nav-link" data-section="lost">Objets</a></li>
+            <li><a href="#" class="nav-link" data-section="housing">Colocation</a></li>
+            <li><a href="#" class="nav-link" data-section="carpool">Covoiturage</a></li>
+            <li><a href="#" class="nav-link" data-section="parking">Stationnement</a></li>
+          </ul>
+        </nav>
+
+        <div class="auth-controls">
+          <div id="guestButtons">
+            <button id="loginBtn" class="btn btn-outline small" type="button">Connexion</button>
+            <button id="registerBtn" class="btn btn-primary small" type="button">Inscription</button>
+          </div>
+          <div id="userMenu" class="hidden" style="display:flex;gap:10px;align-items:center">
+            <div id="userWelcome" class="muted" style="font-weight:700"></div>
+            <button id="logoutBtn" class="btn btn-outline small" type="button"><i class="fas fa-sign-out-alt"></i></button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero card" aria-label="hero">
+      <div class="hero-text">
+        <h2>Reste connecté à ton campus</h2>
+        <p>Publie, retrouve des objets, organise du covoiturage et contacte les propriétaires en cas de stationnement .</p>
+      </div>
+      
+    </section>
+
+    <!-- Layout -->
+    <section class="layout">
+      <!-- MAIN -->
+      <main>
+        <!-- Home Section -->
+        <div id="home-section" class="section-content active">
+          <!-- Create post -->
+          <div class="card create-post hidden" id="createPostSection">
+            <h3>Créer une publication</h3>
+            <form id="postForm">
+              <textarea id="postContent" placeholder="Que veux-tu partager avec la communauté ?"></textarea>
+              <div class="row row-between">
+                <select id="postCategory" style="padding:10px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--text)">
+                  <option value="general">Général</option>
+                  <option value="question">Question</option>
+                  <option value="advice">Conseil</option>
+                  <option value="event">Événement</option>
+                  <option value="lost">Objet perdu</option>
+                  <option value="housing">Logement</option>
+                  <option value="carpool">Covoiturage</option>
+                  <option value="parking">Stationnement</option>
+                </select>
+                <div style="display:flex;gap:10px">
+                  <button type="submit" class="btn btn-primary">Publier</button>
+                </div>
+              </div>
+              <div id="postStatus"></div>
+            </form>
+          </div>
+
+          <!-- Posts feed -->
+          <div id="postsFeed" class="posts-feed">
+            <div class="post-card card"><div class="post-body muted">Chargement des publications…</div></div>
+          </div>
+        </div>
+
+        <!-- Lost Objects Section -->
+        <div id="lost-section" class="section-content">
+          <div class="card">
+            <h3 class="section-title">Objets Perdus & Trouvés</h3>
+            <p class="muted">Retrouve tes objets perdus ou aide d'autres étudiants à retrouver les leurs.</p>
+            
+            <div class="category-filters">
+              <div class="category-filter active" data-category="lost">Tous les objets</div>
+              <div class="category-filter" data-category="lost-found">Objets trouvés</div>
+              <div class="category-filter" data-category="lost-lost">Objets perdus</div>
+            </div>
+            
+            <div id="lostPostsFeed" class="posts-feed">
+              <div class="post-card card"><div class="post-body muted">Aucun objet perdu/trouvé pour le moment.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Housing Section -->
+        <div id="housing-section" class="section-content">
+          <div class="card">
+            <h3 class="section-title">Colocation & Logement</h3>
+            <p class="muted">Trouve un colocataire ou un logement près du campus.</p>
+            
+            <div class="category-filters">
+              <div class="category-filter active" data-category="housing">Tous</div>
+              <div class="category-filter" data-category="housing-roommate">Recherche colocataire</div>
+              <div class="category-filter" data-category="housing-offer">Offre de logement</div>
+              <div class="category-filter" data-category="housing-search">Recherche logement</div>
+            </div>
+            
+            <div id="housingPostsFeed" class="posts-feed">
+              <div class="post-card card"><div class="post-body muted">Aucune annonce de logement pour le moment.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carpool Section -->
+        <div id="carpool-section" class="section-content">
+          <div class="card">
+            <h3 class="section-title">Covoiturage</h3>
+            <p class="muted">Partage tes trajets ou trouve un covoiturage pour le campus.</p>
+            
+            <div class="category-filters">
+              <div class="category-filter active" data-category="carpool">Tous</div>
+              <div class="category-filter" data-category="carpool-offer">Offre de covoiturage</div>
+              <div class="category-filter" data-category="carpool-search">Recherche covoiturage</div>
+            </div>
+            
+            <div id="carpoolPostsFeed" class="posts-feed">
+              <div class="post-card card"><div class="post-body muted">Aucune annonce de covoiturage pour le moment.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parking Section -->
+        <div id="parking-section" class="section-content">
+          <div class="card">
+            <h3 class="section-title">Stationnement</h3>
+            <p class="muted">Gère les problèmes de stationnement et contacte les propriétaires de véhicules.</p>
+            
+            <div id="parkingPostsFeed" class="posts-feed">
+              <div class="post-card card"><div class="post-body muted">Aucun problème de stationnement signalé pour le moment.</div></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- SIDEBAR -->
+      <aside>
+        <div class="card widget user-profile hidden" id="userProfile">
+          <div style="display:flex;gap:12px;align-items:center">
+            <div class="avatar" id="profileAvatar">U</div>
+            <div>
+              <div id="profileName" style="font-weight:700">Utilisateur</div>
+              <div id="profileEmail" class="small-muted">email@exemple.com</div>
+            </div>
+          </div>
+          <div id="profilePlate" class="small-muted" style="margin-top:10px">Plaque: XX-000-XX</div>
+        </div>
+
+        <div class="card widget">
+          <h4>Recherche de plaque</h4>
+          <p class="small-muted">Trouve le propriétaire d'un véhicule en cas de problème de stationnement.</p>
+          <div class="search-plate" style="margin-top:10px">
+            <input id="plateSearch" placeholder="Ex : AB-123-CD" />
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+              <button id="searchPlateBtn" class="btn btn-primary small" type="button"><i class="fas fa-search"></i> Rechercher</button>
+              <button id="clearSearch" class="btn btn-outline small" type="button">Effacer</button>
+            </div>
+            <div id="searchResult" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <div class="card widget">
+          <h4>Catégories</h4>
+          <ul style="list-style:none;padding:0;margin:8px 0;color:var(--muted);display:flex;flex-direction:column;gap:6px">
+            <li><a href="#" class="categoryLink muted" data-category="all">Tous <span id="countAll">0</span></a></li>
+            <li><a href="#" class="categoryLink muted" data-category="general">Général <span id="countGeneral">0</span></a></li>
+            <li><a href="#" class="categoryLink muted" data-category="question">Questions <span id="countQuestion">0</span></a></li>
+            <li><a href="#" class="categoryLink muted" data-category="advice">Conseils <span id="countAdvice">0</span></a></li>
+            <li><a href="#" class="categoryLink muted" data-category="event">Événements <span id="countEvent">0</span></a></li>
+            <li><a href="#" class="categoryLink muted" data-category="lost">Objets perdus <span id="countLost">0</span></a></li>
+            <li><a href="#" class="categoryLink muted" data-category="housing">Logement <span id="countHousing">0</span></a></li>
+            <li><a href="#" class="categoryLink muted" data-category="carpool">Covoiturage <span id="countCarpool">0</span></a></li>
+            <li><a href="#" class="categoryLink muted" data-category="parking">Stationnement <span id="countParking">0</span></a></li>
+          </ul>
+        </div>
+
+        <div class="card widget">
+          <h4>Statistiques</h4>
+          <p class="small-muted">Publications : <strong id="totalPosts">0</strong></p>
+          <p class="small-muted">Utilisateurs : <strong id="totalUsers">0</strong></p>
+        </div>
+      </aside>
+    </section>
+
+    
+  </div>
+
+  <!-- Modals: Login / Register -->
+  <div id="loginModal" class="hidden" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:200;padding:15px;">
+    <div class="card modal-content" style="width:420px;position:relative;max-width:100%;">
+      <button id="closeLogin" class="btn" type="button" style="position:absolute;right:12px;top:12px;background:transparent;color:var(--muted)">✕</button>
+      <h3>Connexion</h3>
+      <form id="loginForm">
+        <div style="margin:10px 0"><input id="loginEmail" type="email" required placeholder="Email" style="width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--text)"></div>
+        <div style="margin:10px 0"><input id="loginPassword" type="password" required placeholder="Mot de passe" style="width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--text)"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%">Se connecter</button>
+        <div id="loginStatus" style="margin-top:8px"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="registerModal" class="hidden" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:200;padding:15px;">
+    <div class="card modal-content" style="width:480px;position:relative;max-width:100%;">
+      <button id="closeRegister" class="btn" type="button" style="position:absolute;right:12px;top:12px;background:transparent;color:var(--muted)">✕</button>
+      <h3>Inscription</h3>
+      <form id="registerForm">
+        <div style="margin:8px 0"><input id="registerName" type="text" required placeholder="Nom complet" style="width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--text)"></div>
+        <div style="margin:8px 0"><input id="registerEmail" type="email" required placeholder="Email" style="width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--text)"></div>
+        <div style="margin:8px 0"><input id="registerPassword" type="password" required minlength="6" placeholder="Mot de passe (min 6)" style="width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--text)"></div>
+        <div style="margin:8px 0;display:flex;gap:8px;align-items:center">
+          <label style="cursor:pointer"><input id="hasVehicle" type="checkbox" /> Je possède un véhicule</label>
+        </div>
+        <div id="plateNumberGroup" class="hidden" style="margin:8px 0"><input id="registerPlate" type="text" placeholder="Plaque (ex: AB-123-CD)" style="width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--text)"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%">S'inscrire</button>
+        <div id="registerStatus" style="margin-top:8px"></div>
+      </form>
+    </div>
+  </div>
+
+<script>
+/* ================= FIREBASE CONFIG ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyApCAkVktCovqaKRbpnTHujIfWBmeeYWyo",
+  authDomain: "realss-f2a67.firebaseapp.com",
+  projectId: "realss-f2a67",
+  storageBucket: "realss-f2a67.firebasestorage.app",
+  messagingSenderId: "956060029689",
+  appId: "1:956060029689:web:166f0e6796d9514d728828"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+/* ================= DOM REFS ================= */
+const loginBtn = document.getElementById('loginBtn');
+const registerBtn = document.getElementById('registerBtn');
+const loginModal = document.getElementById('loginModal');
+const registerModal = document.getElementById('registerModal');
+const closeLogin = document.getElementById('closeLogin');
+const closeRegister = document.getElementById('closeRegister');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const postsFeed = document.getElementById('postsFeed');
+const createPostSection = document.getElementById('createPostSection');
+const postForm = document.getElementById('postForm');
+const userMenu = document.getElementById('userMenu');
+const guestButtons = document.getElementById('guestButtons');
+const userWelcome = document.getElementById('userWelcome');
+const logoutBtn = document.getElementById('logoutBtn');
+const userProfile = document.getElementById('userProfile');
+const profileName = document.getElementById('profileName');
+const profileEmail = document.getElementById('profileEmail');
+const profileAvatar = document.getElementById('profileAvatar');
+const profilePlate = document.getElementById('profilePlate');
+const postStatus = document.getElementById('postStatus');
+const hasVehicleCheckbox = document.getElementById('hasVehicle');
+const plateNumberGroup = document.getElementById('plateNumberGroup');
+const registerPlate = document.getElementById('registerPlate');
+const plateSearch = document.getElementById('plateSearch');
+const searchPlateBtn = document.getElementById('searchPlateBtn');
+const clearSearch = document.getElementById('clearSearch');
+const searchResult = document.getElementById('searchResult');
+const loginStatus = document.getElementById('loginStatus');
+const registerStatus = document.getElementById('registerStatus');
+const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+const mobileNav = document.getElementById('mobileNav');
+
+// Section elements
+const homeSection = document.getElementById('home-section');
+const lostSection = document.getElementById('lost-section');
+const housingSection = document.getElementById('housing-section');
+const carpoolSection = document.getElementById('carpool-section');
+const parkingSection = document.getElementById('parking-section');
+
+// Post feeds for each section
+const lostPostsFeed = document.getElementById('lostPostsFeed');
+const housingPostsFeed = document.getElementById('housingPostsFeed');
+const carpoolPostsFeed = document.getElementById('carpoolPostsFeed');
+const parkingPostsFeed = document.getElementById('parkingPostsFeed');
+
+let currentUser = null;
+let postsUnsubscribe = null;
+const commentListeners = {}; // per-post unsubscribe
+let currentSection = 'home';
+
+/* ================= MOBILE MENU TOGGLE ================= */
+mobileMenuBtn.addEventListener('click', () => {
+  mobileNav.classList.toggle('active');
+});
+
+// Close mobile menu when clicking outside
+document.addEventListener('click', (e) => {
+  if (!mobileMenuBtn.contains(e.target) && !mobileNav.contains(e.target)) {
+    mobileNav.classList.remove('active');
+  }
+});
+
+/* ================= SECTION NAVIGATION ================= */
+function switchSection(section) {
+  // Hide all sections
+  document.querySelectorAll('.section-content').forEach(s => s.classList.remove('active'));
+  
+  // Remove active class from all nav links
+  document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+  
+  // Show selected section and set active nav link
+  document.getElementById(`${section}-section`).classList.add('active');
+  document.querySelector(`.nav-link[data-section="${section}"]`).classList.add('active');
+  
+  // Update current section
+  currentSection = section;
+  
+  // Load appropriate content for the section
+  switch(section) {
+    case 'home':
+      loadPostsRealtime('all');
+      break;
+    case 'lost':
+      loadLostPosts('lost');
+      break;
+    case 'housing':
+      loadHousingPosts('housing');
+      break;
+    case 'carpool':
+      loadCarpoolPosts('carpool');
+      break;
+    case 'parking':
+      loadParkingPosts();
+      break;
+  }
+}
+
+// Add event listeners for navigation
+document.querySelectorAll('.nav-link').forEach(link => {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    const section = link.getAttribute('data-section');
+    switchSection(section);
+    // Close mobile menu after selection
+    mobileNav.classList.remove('active');
+  });
+});
+
+// Add event listeners for category filters in each section
+document.querySelectorAll('.category-filter').forEach(filter => {
+  filter.addEventListener('click', () => {
+    // Remove active class from all filters in the same container
+    filter.parentElement.querySelectorAll('.category-filter').forEach(f => f.classList.remove('active'));
+    // Add active class to clicked filter
+    filter.classList.add('active');
+    
+    const category = filter.getAttribute('data-category');
+    
+    // Load appropriate content based on current section
+    switch(currentSection) {
+      case 'lost':
+        loadLostPosts(category);
+        break;
+      case 'housing':
+        loadHousingPosts(category);
+        break;
+      case 'carpool':
+        loadCarpoolPosts(category);
+        break;
+    }
+  });
+});
+
+/* ================= HELPERS ================= */
+function escapeHtml(s){ if(!s) return ''; return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;'); }
+function showStatus(el,msg,type='success'){ if(!el) return; el.innerHTML = `<div class="${type==='success'?'status success':'status error'}">${escapeHtml(msg)}</div>`; }
+function showGlobal(msg,type='success'){ const box=document.createElement('div'); box.className=`status ${type==='success'?'success':'error'}`; box.style.position='fixed'; box.style.right='18px'; box.style.top='18px'; box.style.zIndex=9999; box.textContent=msg; document.body.appendChild(box); setTimeout(()=>box.remove(),3000); }
+
+/* ================= MODALS & NAV ================= */
+loginBtn.addEventListener('click', ()=> loginModal.classList.remove('hidden'));
+registerBtn.addEventListener('click', ()=> registerModal.classList.remove('hidden'));
+closeLogin.addEventListener('click', ()=> loginModal.classList.add('hidden'));
+closeRegister.addEventListener('click', ()=> registerModal.classList.add('hidden'));
+window.addEventListener('click',(e)=>{ if(e.target===loginModal) loginModal.classList.add('hidden'); if(e.target===registerModal) registerModal.classList.add('hidden'); });
+
+/* ================= REGISTER / LOGIN ================= */
+hasVehicleCheckbox?.addEventListener('change', ()=> { if(hasVehicleCheckbox.checked) plateNumberGroup.classList.remove('hidden'); else { plateNumberGroup.classList.add('hidden'); registerPlate.value=''; } });
+
+registerForm.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const name = (document.getElementById('registerName').value||'').trim();
+  const email = (document.getElementById('registerEmail').value||'').trim();
+  const password = (document.getElementById('registerPassword').value||'');
+  const hasVehicle = hasVehicleCheckbox.checked;
+  const plate = (registerPlate.value||'').trim().toUpperCase();
+
+  if(password.length < 6){ showStatus(registerStatus,'Mot de passe trop court','error'); return; }
+  try{
+    showStatus(registerStatus,'Création du compte...','success');
+    const cred = await auth.createUserWithEmailAndPassword(email,password);
+    await db.collection('users').doc(cred.user.uid).set({
+      name, email, hasVehicle, plateNumber: hasVehicle ? plate : '', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showStatus(registerStatus,'Compte créé !','success');
+    setTimeout(()=>{ registerModal.classList.add('hidden'); registerForm.reset(); registerStatus.innerHTML=''; },900);
+  }catch(err){ console.error(err); showStatus(registerStatus, 'Erreur: '+err.message,'error'); }
+});
+
+loginForm.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const email = (document.getElementById('loginEmail').value||'').trim();
+  const password = (document.getElementById('loginPassword').value||'');
+  try{
+    showStatus(loginStatus,'Connexion en cours...','success');
+    await auth.signInWithEmailAndPassword(email,password);
+    showStatus(loginStatus,'Connecté !','success');
+    setTimeout(()=>{ loginModal.classList.add('hidden'); loginForm.reset(); loginStatus.innerHTML=''; },700);
+  }catch(err){ console.error(err); showStatus(loginStatus,'Erreur: '+err.message,'error'); }
+});
+
+logoutBtn.addEventListener('click', ()=> auth.signOut());
+
+/* ================= CREATE POST ================= */
+postForm?.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  if(!currentUser){ showStatus(postStatus,'Connecte-toi pour publier','error'); return; }
+  const content = (document.getElementById('postContent').value||'').trim();
+  const category = document.getElementById('postCategory').value;
+  if(!content){ showStatus(postStatus,'Écris quelque chose','error'); return; }
+  try{
+    showStatus(postStatus,'Publication en cours...','success');
+    await db.collection('posts').add({
+      content, category,
+      authorId: currentUser.uid,
+      authorName: currentUser.displayName || currentUser.email,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      likes: [], comments: []
+    });
+    showStatus(postStatus,'Publié !','success');
+    postForm.reset();
+    setTimeout(()=> postStatus.innerHTML='',1000);
+  }catch(err){ console.error(err); showStatus(postStatus,'Erreur: '+err.message,'error'); }
+});
+
+/* ================= LIKE TOGGLE (TRANSACTION) ================= */
+async function handleLike(postId){
+  if(!currentUser){ showGlobal('Connecte-toi pour liker','error'); return; }
+  const postRef = db.collection('posts').doc(postId);
+  try{
+    await db.runTransaction(async tx=>{
+      const doc = await tx.get(postRef);
+      if(!doc.exists) throw new Error('Post introuvable');
+      const data = doc.data();
+      const likes = Array.isArray(data.likes) ? data.likes : [];
+      const idx = likes.indexOf(currentUser.uid);
+      if(idx > -1) likes.splice(idx,1); else likes.push(currentUser.uid);
+      tx.update(postRef, { likes });
+    });
+  }catch(err){ console.error('like err',err); showGlobal('Erreur like','error'); }
+}
+
+/* ================= ADD COMMENT (CORRECTED) ================= */
+async function handleAddComment(postId){
+  if(!currentUser){ showGlobal('Connecte-toi pour commenter','error'); return; }
+  const input = document.getElementById(`comment-input-${postId}`);
+  if(!input) return;
+  const text = (input.value||'').trim();
+  if(!text){ showGlobal('Écris un commentaire','error'); return; }
+  try{
+    const postRef = db.collection('posts').doc(postId);
+    const postDoc = await postRef.get();
+    if(!postDoc.exists){ showGlobal('Publication introuvable','error'); return; }
+    const post = postDoc.data();
+    const comments = Array.isArray(post.comments) ? post.comments : [];
+    let authorName = currentUser.displayName || currentUser.email;
+    try{
+      const udoc = await db.collection('users').doc(currentUser.uid).get();
+      if(udoc.exists) authorName = udoc.data().name || authorName;
+    }catch(e){ /* ignore */ }
+    const newComment = {
+      text,
+      authorId: currentUser.uid,
+      authorName,
+      createdAt: new Date() // <-- correct: new Date() (can't use serverTimestamp inside arrays)
+    };
+    comments.push(newComment);
+    await postRef.update({ comments });
+    input.value = '';
+    showGlobal('Commentaire ajouté !','success');
+  }catch(err){ console.error('add comment err',err); showGlobal('Erreur commentaire','error'); }
+}
+
+/* ================= RENDER HELPERS ================= */
+function formatDate(mixed){
+  if(!mixed) return '';
+  try{
+    if(mixed.seconds) return new Date(mixed.seconds*1000).toLocaleString('fr-FR');
+    if(typeof mixed === 'string' || typeof mixed === 'number') return new Date(mixed).toLocaleString('fr-FR');
+    if(mixed.toDate) return mixed.toDate().toLocaleString('fr-FR');
+    return new Date(mixed).toLocaleString('fr-FR');
+  }catch(e){ return ''; }
+}
+
+function renderCommentsHtml(comments){
+  if(!comments || comments.length===0) return `<div class="muted">Aucun commentaire</div>`;
+  const arr = [...comments].reverse();
+  return arr.map(c=>{
+    const d = formatDate(c.createdAt);
+    return `<div class="comment">
+      <div style="width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,var(--accent-1),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:800">${escapeHtml((c.authorName||'U').charAt(0).toUpperCase())}</div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><div class="author">${escapeHtml(c.authorName||'Utilisateur')}</div><div class="meta" style="font-size:.85rem;color:var(--muted)">${escapeHtml(d)}</div></div>
+        </div>
+        <div style="margin-top:8px;color:var(--muted)">${escapeHtml(c.text)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ================= POSTS REALTIME + COMMENTS LISTENERS ================= */
+let currentCategory = 'all';
+function loadPostsRealtime(category='all'){
+  currentCategory = category;
+  if(postsUnsubscribe) postsUnsubscribe();
+  // detach previous comment listeners
+  Object.keys(commentListeners).forEach(id=>{ try{ commentListeners[id](); }catch(e){} delete commentListeners[id]; });
+
+  let query = db.collection('posts').orderBy('createdAt','desc');
+  postsUnsubscribe = query.onSnapshot(snapshot=>{
+    postsFeed.innerHTML = '';
+    if(snapshot.empty){
+      postsFeed.innerHTML = `<div class="post-card card"><div class="post-body muted">Aucune publication pour le moment.</div></div>`;
+      updateCategoryCounts(); updateStatistics();
+      return;
+    }
+    const posts = [];
+    snapshot.forEach(doc=>{
+      const p = doc.data(); p.id = doc.id; posts.push(p);
+    });
+
+    const filtered = category === 'all' ? posts : posts.filter(p => p.category === category);
+    if(filtered.length === 0){
+      postsFeed.innerHTML = `<div class="post-card card"><div class="post-body muted">Aucune publication dans la catégorie "${escapeHtml(category)}".</div></div>`;
+      updateCategoryCounts(); updateStatistics();
+      return;
+    }
+
+    filtered.forEach(post=>{
+      const el = createPostElement(post);
+      postsFeed.appendChild(el);
+      setupCommentsListener(post.id);
+    });
+
+    updateCategoryCounts(); updateStatistics();
+  }, err=>{
+    console.error('posts snapshot err',err);
+    postsFeed.innerHTML = `<div class="post-card card"><div class="post-body muted">Erreur de chargement: ${escapeHtml(err.message)}</div></div>`;
+  });
+}
+
+/* ================= SECTION-SPECIFIC POST LOADING ================= */
+function loadLostPosts(category='lost'){
+  let query = db.collection('posts').where('category', '==', 'lost').orderBy('createdAt','desc');
+  
+  query.onSnapshot(snapshot=>{
+    lostPostsFeed.innerHTML = '';
+    if(snapshot.empty){
+      lostPostsFeed.innerHTML = `<div class="post-card card"><div class="post-body muted">Aucun objet perdu/trouvé pour le moment.</div></div>`;
+      return;
+    }
+    
+    snapshot.forEach(doc=>{
+      const post = doc.data();
+      post.id = doc.id;
+      const el = createPostElement(post);
+      lostPostsFeed.appendChild(el);
+      setupCommentsListener(post.id);
+    });
+  });
+}
+
+function loadHousingPosts(category='housing'){
+  let query = db.collection('posts').where('category', '==', 'housing').orderBy('createdAt','desc');
+  
+  query.onSnapshot(snapshot=>{
+    housingPostsFeed.innerHTML = '';
+    if(snapshot.empty){
+      housingPostsFeed.innerHTML = `<div class="post-card card"><div class="post-body muted">Aucune annonce de logement pour le moment.</div></div>`;
+      return;
+    }
+    
+    snapshot.forEach(doc=>{
+      const post = doc.data();
+      post.id = doc.id;
+      const el = createPostElement(post);
+      housingPostsFeed.appendChild(el);
+      setupCommentsListener(post.id);
+    });
+  });
+}
+
+function loadCarpoolPosts(category='carpool'){
+  let query = db.collection('posts').where('category', '==', 'carpool').orderBy('createdAt','desc');
+  
+  query.onSnapshot(snapshot=>{
+    carpoolPostsFeed.innerHTML = '';
+    if(snapshot.empty){
+      carpoolPostsFeed.innerHTML = `<div class="post-card card"><div class="post-body muted">Aucune annonce de covoiturage pour le moment.</div></div>`;
+      return;
+    }
+    
+    snapshot.forEach(doc=>{
+      const post = doc.data();
+      post.id = doc.id;
+      const el = createPostElement(post);
+      carpoolPostsFeed.appendChild(el);
+      setupCommentsListener(post.id);
+    });
+  });
+}
+
+function loadParkingPosts(){
+  let query = db.collection('posts').where('category', '==', 'parking').orderBy('createdAt','desc');
+  
+  query.onSnapshot(snapshot=>{
+    parkingPostsFeed.innerHTML = '';
+    if(snapshot.empty){
+      parkingPostsFeed.innerHTML = `<div class="post-card card"><div class="post-body muted">Aucun problème de stationnement signalé pour le moment.</div></div>`;
+      return;
+    }
+    
+    snapshot.forEach(doc=>{
+      const post = doc.data();
+      post.id = doc.id;
+      const el = createPostElement(post);
+      parkingPostsFeed.appendChild(el);
+      setupCommentsListener(post.id);
+    });
+  });
+}
+
+function createPostElement(post){
+  const div = document.createElement('div');
+  div.className = 'post-card card';
+  const date = post.createdAt ? formatDate(post.createdAt) : '';
+  const initial = post.authorName ? escapeHtml(post.authorName.charAt(0).toUpperCase()) : 'U';
+  const likesCount = Array.isArray(post.likes) ? post.likes.length : 0;
+  const commentsCount = Array.isArray(post.comments) ? post.comments.length : 0;
+  const userLiked = currentUser && Array.isArray(post.likes) && post.likes.includes(currentUser.uid);
+
+  div.innerHTML = `
+    <div class="post-header">
+      <div class="avatar">${initial}</div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <div>
+            <div style="font-weight:800">${escapeHtml(post.authorName||'Utilisateur')}</div>
+            <div class="meta">${escapeHtml(date)} • <span class="tag">${escapeHtml(post.category||'')}</span></div>
+          </div>
+          <div style="text-align:right;color:var(--muted);font-weight:700">${likesCount} ♥ • ${commentsCount} 💬</div>
+        </div>
+      </div>
+    </div>
+    <div class="post-body">${escapeHtml(post.content)}</div>
+    <div class="post-actions">
+      <button type="button" class="action-btn like-btn ${userLiked ? 'liked' : ''}" data-post-id="${post.id}"><i class="${userLiked ? 'fas' : 'far'} fa-heart"></i> <span class="likes-count">${likesCount}</span></button>
+      <button type="button" class="action-btn comment-btn" data-post-id="${post.id}"><i class="far fa-comment"></i> <span class="comments-count">${commentsCount}</span></button>
+    </div>
+    <div class="comments-section hidden" id="comments-${post.id}">
+      <div class="comment-form">
+        <input id="comment-input-${post.id}" class="comment-input" placeholder="Ajouter un commentaire..." />
+        <button type="button" class="btn btn-primary small comment-submit-btn" data-post-id="${post.id}">Commenter</button>
+      </div>
+      <div class="comments-list" id="comments-list-${post.id}">${renderCommentsHtml(post.comments||[])}</div>
+    </div>
+  `;
+
+  // attach listeners
+  div.querySelector('.like-btn')?.addEventListener('click', ()=> handleLike(post.id));
+  div.querySelector('.comment-btn')?.addEventListener('click', ()=> toggleCommentsSection(post.id));
+  div.querySelector('.comment-submit-btn')?.addEventListener('click', ()=> handleAddComment(post.id));
+
+  return div;
+}
+
+function toggleCommentsSection(postId){
+  const sec = document.getElementById(`comments-${postId}`);
+  if(!sec) return;
+  sec.classList.toggle('hidden');
+}
+
+function setupCommentsListener(postId){
+  if(commentListeners[postId]) return;
+  const ref = db.collection('posts').doc(postId);
+  const unsub = ref.onSnapshot(doc=>{
+    if(!doc.exists) return;
+    const data = doc.data();
+    const listEl = document.getElementById(`comments-list-${postId}`);
+    const commentsCountEl = document.querySelector(`button.comment-btn[data-post-id="${postId}"] span.comments-count`);
+    const likesCountEl = document.querySelector(`button.like-btn[data-post-id="${postId}"] span.likes-count`);
+    if(listEl) listEl.innerHTML = renderCommentsHtml(data.comments || []);
+    if(commentsCountEl) commentsCountEl.textContent = (data.comments || []).length;
+    if(likesCountEl) likesCountEl.textContent = (data.likes || []).length;
+
+    const likeBtn = document.querySelector(`button.like-btn[data-post-id="${postId}"]`);
+    if(likeBtn && currentUser){
+      const liked = Array.isArray(data.likes) && data.likes.includes(currentUser.uid);
+      if(liked) likeBtn.classList.add('liked'); else likeBtn.classList.remove('liked');
+      const icon = likeBtn.querySelector('i');
+      if(icon) icon.className = liked ? 'fas fa-heart' : 'far fa-heart';
+    }
+  }, err=> console.error('comment listener err',err));
+  commentListeners[postId] = unsub;
+}
+
+/* ================= STATS & COUNTS ================= */
+async function updateCategoryCounts(){
+  try{
+    const snap = await db.collection('posts').get();
+    const counts = { all: snap.size, general:0, question:0, advice:0, event:0, lost:0, housing:0, carpool:0, parking:0 };
+    snap.forEach(doc=>{ const p=doc.data(); if(p && p.category && counts[p.category]!==undefined) counts[p.category]++; });
+    document.getElementById('countAll').textContent = counts.all;
+    document.getElementById('countGeneral').textContent = counts.general;
+    document.getElementById('countQuestion').textContent = counts.question;
+    document.getElementById('countAdvice').textContent = counts.advice;
+    document.getElementById('countEvent').textContent = counts.event;
+    document.getElementById('countLost').textContent = counts.lost;
+    document.getElementById('countHousing').textContent = counts.housing;
+    document.getElementById('countCarpool').textContent = counts.carpool;
+    document.getElementById('countParking').textContent = counts.parking;
+  }catch(e){ console.error('updateCategoryCounts',e); }
+}
+
+async function updateStatistics(){
+  try{
+    const postsSnap = await db.collection('posts').get();
+    const usersSnap = await db.collection('users').get();
+    document.getElementById('totalPosts').textContent = postsSnap.size;
+    document.getElementById('totalUsers').textContent = usersSnap.size;
+  }catch(e){ console.error('updateStatistics',e); }
+}
+
+/* ================= SEARCH PLATE ================= */
+searchPlateBtn.addEventListener('click', async ()=>{
+  const plate = (plateSearch.value||'').trim().toUpperCase();
+  if(!plate){ searchResult.innerHTML = `<div class="status error">Veuillez saisir une plaque</div>`; return; }
+  try{
+    const snap = await db.collection('users').where('plateNumber','==',plate).get();
+    if(snap.empty){ searchResult.innerHTML = `<div class="status error">Aucun véhicule trouvé</div>`; return; }
+    let html = '';
+    snap.forEach(doc=>{ const d = doc.data(); html += `<div><div style="font-weight:800">${escapeHtml(d.name||'Utilisateur')}</div><div class="muted">Plaque: ${escapeHtml(d.plateNumber||'')}</div><div class="muted">Email: ${escapeHtml(d.email||'')}</div></div><hr style="opacity:.06">`; });
+    searchResult.innerHTML = html;
+  }catch(err){ console.error('search err',err); searchResult.innerHTML = `<div class="status error">Erreur: ${escapeHtml(err.message)}</div>`; }
+});
+clearSearch.addEventListener('click', ()=>{ plateSearch.value=''; searchResult.innerHTML=''; });
+
+/* ================= CATEGORY CLICK ================= */
+document.querySelectorAll('.categoryLink').forEach(link=>{
+  link.addEventListener('click', (e)=>{
+    e.preventDefault();
+    const cat = link.getAttribute('data-category');
+    switchSection('home');
+    loadPostsRealtime(cat);
+  });
+});
+
+/* ================= AUTH STATE ================= */
+auth.onAuthStateChanged(async (user)=>{
+  if(user){
+    currentUser = user;
+    try{
+      const ud = await db.collection('users').doc(user.uid).get();
+      if(ud.exists){
+        const d = ud.data();
+        currentUser.displayName = d.name || user.email;
+        userWelcome.textContent = `Bonjour, ${d.name || user.email}`;
+        profileName.textContent = d.name || user.email;
+        profileEmail.textContent = user.email;
+        profileAvatar.textContent = (d.name || user.email).charAt(0).toUpperCase();
+        if(d.hasVehicle && d.plateNumber){ profilePlate.textContent = `Plaque: ${d.plateNumber}`; profilePlate.classList.remove('hidden'); } else profilePlate.classList.add('hidden');
+      } else {
+        currentUser.displayName = user.email;
+        userWelcome.textContent = `Bonjour, ${user.email}`;
+        profileName.textContent = user.email;
+        profileEmail.textContent = user.email;
+        profileAvatar.textContent = user.email.charAt(0).toUpperCase();
+      }
+    }catch(e){ console.error('load profile err',e); }
+
+    userMenu.classList.remove('hidden');
+    guestButtons.classList.add('hidden');
+    createPostSection.classList.remove('hidden');
+    userProfile.classList.remove('hidden');
+    
+    // Load appropriate content for current section
+    switch(currentSection) {
+      case 'home':
+        loadPostsRealtime(currentCategory);
+        break;
+      case 'lost':
+        loadLostPosts('lost');
+        break;
+      case 'housing':
+        loadHousingPosts('housing');
+        break;
+      case 'carpool':
+        loadCarpoolPosts('carpool');
+        break;
+      case 'parking':
+        loadParkingPosts();
+        break;
+    }
+  } else {
+    currentUser = null;
+    userMenu.classList.add('hidden');
+    guestButtons.classList.remove('hidden');
+    createPostSection.classList.add('hidden');
+    userProfile.classList.add('hidden');
+    postsFeed.innerHTML = `
+      <div class="post-card card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px">
+          <div>
+            <h3>Bienvenue sur CampusConnect</h3>
+            <div class="muted">Connecte-toi pour publier et interagir en temps réel.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="loginFromWelcome" class="btn btn-primary small">Se connecter</button>
+            <button id="registerFromWelcome" class="btn btn-outline small">S'inscrire</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('loginFromWelcome')?.addEventListener('click', ()=> loginModal.classList.remove('hidden'));
+    document.getElementById('registerFromWelcome')?.addEventListener('click', ()=> registerModal.classList.remove('hidden'));
+    
+    // Load appropriate content for current section
+    switch(currentSection) {
+      case 'home':
+        loadPostsRealtime('all');
+        break;
+      case 'lost':
+        loadLostPosts('lost');
+        break;
+      case 'housing':
+        loadHousingPosts('housing');
+        break;
+      case 'carpool':
+        loadCarpoolPosts('carpool');
+        break;
+      case 'parking':
+        loadParkingPosts();
+        break;
+    }
+  }
+});
+
+/* ================= INIT ================= */
+window.addEventListener('load', ()=>{
+  switchSection('home');
+  setTimeout(()=>{ updateCategoryCounts(); updateStatistics(); },1200);
+});
+
+/* ================= CLEANUP ================= */
+window.addEventListener('beforeunload', ()=>{
+  if(postsUnsubscribe) postsUnsubscribe();
+  Object.keys(commentListeners).forEach(id=>{ try{ commentListeners[id](); }catch(e){} delete commentListeners[id]; });
+});
+</script>
+</body>
+</html>
